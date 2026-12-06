@@ -7,8 +7,8 @@
 A cautious trend-following bot for the BTC Ledger bounty. It trades ETH, SOL and RAY against BTC on 15-minute
 candles (protocol `agent-fun/btc-ledger/v1`: one JSON candle per line on stdin, one JSON decision per line on
 stdout), starting from 1.0 BTC of paper money at a 0.3% fee per fill. It enters only when an asset's 8-hour
-momentum clears +1% with its 32-hour trend not negative, sizes each position at 30% of total holdings, exits on
-a momentum break or a 3.5% trailing stop, and stops opening new positions once it is down 0.5% — because the
+momentum clears +1% and its 32-hour trend is confirmed not negative (no history, no entry), sizes each position at 30% of total holdings, exits on
+a momentum break or a 3.5% trailing stop, and stops opening new positions once it is down 1.2% — because the
 score is the final BTC times one minus the worst drawdown, keeping the drawdown shallow matters as much as
 growing the balance. Pure Python 3 standard library, deterministic, no network. See STRATEGY.md for the full
 rules.

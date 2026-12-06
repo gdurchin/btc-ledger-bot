@@ -5,17 +5,19 @@
 # buys or sells a whole percent (20 to 100) of total holdings and fills at that asset's next candle open, less a
 # 0.3% fee. The score is the final BTC times one minus the worst drawdown of the equity curve, so this bot's first
 # job is not to lose: it trades only a confirmed trend, in moderate size, and stops opening positions once it is
-# down half a percent. See STRATEGY.md for the full rules it follows.
+# down 1.2 percent. See STRATEGY.md for the full rules it follows.
 #
 # How it decides, per asset, from that asset's own closes:
 #   - Momentum: the close versus the close 32 candles (8 hours) ago, with a slow check against the close 128
 #     candles (32 hours) ago.
 #   - Entry: momentum above +1% and the slow check not negative -> buy 30% of total holdings (less when the BTC
 #     balance cannot fund 30%: the size is cut to what the balance covers, and no order is sent below the 20%
-#     minimum). One position per asset, never two orders waiting on one asset.
+#     minimum). The slow check needs 128 candles of the asset's own history; until it can be computed the asset
+#     is not bought at all, so no position is ever opened on the fast signal alone. One position per asset,
+#     never two orders waiting on one asset.
 #   - Exit: sell the whole position when momentum falls to 0% or below, or when the close drops 3.5% under the
 #     highest close since entry. After an exit the asset rests for 32 candles before it can be bought again.
-#   - Bleed guard: once total holdings fall under 0.995 BTC no new position is opened (open ones are still
+#   - Bleed guard: once total holdings fall under 0.988 BTC no new position is opened (open ones are still
 #     managed). Drawdown guard: at a 5% fall from the equity peak everything is sold and trading stops.
 #   - Fallback: if nothing has filled by candle 235, buy 20% of whichever asset's momentum is least weak and
 #     sell it 6 candles later, so the entry always holds the one filled trade the ranking requires.
@@ -41,7 +43,7 @@ EXIT = 0.0           # exit when momentum falls to 0% or below
 BUY_PCT = 30         # target buy size, percent of total holdings
 STOP = 0.035         # exit when the close falls 3.5% under the best close since entry
 COOLDOWN = 32        # candles an asset rests after an exit
-BLEED = 0.005        # open nothing new once holdings fall under 1 - 0.5% of the start
+BLEED = 0.012        # open nothing new once holdings fall under 1 - 1.2% of the start
 GUARD_DD = 0.05      # sell everything and stop at a 5% drawdown from the equity peak
 FALLBACK_STEP = 235  # if no trade has filled by this candle, force one small trade
 FALLBACK_PCT = 20
@@ -184,7 +186,7 @@ class Bot:
         if len(hist) > W:
             mom = close / hist[-1 - W] - 1.0
             slow = close / hist[-1 - SLOW_W] - 1.0 if len(hist) > SLOW_W else None
-            if mom > ENTER and (slow is None or slow >= 0.0):
+            if mom > ENTER and slow is not None and slow >= 0.0:
                 self.best_since[asset] = close
                 return self.buy(asset, t, e, BUY_PCT)
         if (self.trades == 0 and step >= FALLBACK_STEP and self.fallback is None
